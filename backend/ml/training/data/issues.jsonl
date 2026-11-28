@@ -1,0 +1,168 @@
+{"title": "Fix JPY rounding in invoice totals", "body": "When creating invoices for JPY amounts the total shows decimal places even though JPY has no minor units. round_total() uses 2 decimal places always.", "type": "bug"}
+{"title": "NullPointerException when user has no email", "body": "Calling getUserProfile() throws NPE if the user registered without an email address. Stack trace: UserService.java:142", "type": "bug"}
+{"title": "Login fails with special characters in password", "body": "Users with passwords containing & or < cannot log in. The password is not being URL-encoded before comparison.", "type": "bug"}
+{"title": "Incorrect tax calculation for EU customers", "body": "VAT is applied twice for customers in Germany. The apply_tax function adds VAT before the discount and again after.", "type": "bug"}
+{"title": "Cache returns stale data after TTL expiry", "body": "The Redis cache does not invalidate entries after the TTL. get_cached_item still returns expired values.", "type": "bug"}
+{"title": "Date parsing breaks on leap year February 29", "body": "parse_date() throws ValueError for Feb 29 dates in leap years. The regex does not account for 29 days in month 02.", "type": "bug"}
+{"title": "Memory leak in websocket connection pool", "body": "The WebSocket pool never releases connections after they close. Memory grows unbounded under sustained load.", "type": "bug"}
+{"title": "Shipping cost calculation shows wrong amount", "body": "Shipping costs are shown without tax but the total includes tax. The displayed shipping cost should include tax.", "type": "bug"}
+{"title": "Password reset email link expires too quickly", "body": "The password reset link expires after 5 minutes but users complain 15 minutes is too short. The TTL should be configurable.", "type": "bug"}
+{"title": "Decimal precision lost when converting currency", "body": "Converting EUR to USD loses the last decimal place due to float arithmetic. Use Decimal for all currency math.", "type": "bug"}
+{"title": "Order status webhook fires multiple times", "body": "The order.completed webhook fires 3-4 times per order due to a retry loop not checking for already-sent events.", "type": "bug"}
+{"title": "User avatar upload silently fails on large files", "body": "Uploading an avatar over 5MB returns HTTP 200 but the image is not saved. Should return 413 with an error message.", "type": "bug"}
+{"title": "Chart renders with wrong colors in Safari", "body": "The revenue chart uses CSS variables for colors which are not supported by the charting library in Safari.", "type": "bug"}
+{"title": "Sorting by date column in admin table is broken", "body": "Clicking the Created At column header sorts alphabetically instead of by date. The dates need to be parsed before sorting.", "type": "bug"}
+{"title": "API returns 500 when Accept-Language header is missing", "body": "If the client does not send an Accept-Language header the i18n middleware crashes with an unhandled KeyError.", "type": "bug"}
+{"title": "Off-by-one error in pagination", "body": "The last item of a page appears as the first item of the next page. The page offset calculation uses < instead of <=.", "type": "bug"}
+{"title": "Timezone conversion bug in scheduled reports", "body": "Reports scheduled at 9am always run at UTC 9am regardless of the user's timezone setting.", "type": "bug"}
+{"title": "HTTP 404 on trailing slash URLs", "body": "Requests to /api/users/ (with trailing slash) return 404 but /api/users works. Both should work.", "type": "bug"}
+{"title": "Email templates show raw HTML when plain text is selected", "body": "Users with plain text email clients see raw HTML tags instead of formatted text. Provide a plain text alternative.", "type": "bug"}
+{"title": "Invoice PDF has incorrect total on last page", "body": "Multi-page invoices show the page subtotal on the last page instead of the grand total.", "type": "bug"}
+{"title": "Wrong discount applied for bulk orders", "body": "Orders of 100+ units should get 15% discount but receive 10%. The discount tier boundary condition is wrong.", "type": "bug"}
+{"title": "Search returns results from deleted records", "body": "Soft-deleted records still appear in search results because the search query does not filter on deleted_at IS NULL.", "type": "bug"}
+{"title": "API rate limit counter resets too early", "body": "The rate limit window is supposed to be 60 seconds but resets after ~45 seconds due to clock skew in Redis.", "type": "bug"}
+{"title": "Incorrect order total when coupon applied after tax", "body": "Applying a coupon after tax calculation gives a different total than applying before. Define and enforce the correct order.", "type": "bug"}
+{"title": "Long-running requests block server shutdown", "body": "Graceful shutdown waits forever for in-flight requests. Add a 30-second timeout for graceful shutdown.", "type": "bug"}
+{"title": "Crash with IndexError when CSV file has empty rows", "body": "Importing an empty trailing row in CSV throws IndexError in parse_row() at index 0.", "type": "bug"}
+{"title": "Dropdown menu stays open after clicking outside", "body": "The filter dropdown does not close when clicking elsewhere on the page due to a missing blur listener.", "type": "bug"}
+{"title": "Deadlock when two workers update same invoice", "body": "Concurrent updates to invoice rows trigger a database deadlock error in PostgreSQL.", "type": "bug"}
+{"title": "Broken image thumbnail when filename contains spaces", "body": "Image URLs with spaces are not percent-encoded so thumbnail rendering fails with 404.", "type": "bug"}
+{"title": "Session expires immediately on mobile browsers", "body": "Cookie SameSite attribute causes mobile Safari to drop the session cookie after redirect.", "type": "bug"}
+{"title": "SQL injection in search endpoint", "body": "The /search endpoint concatenates user input directly into the SQL query without parameterization.", "type": "security"}
+{"title": "File upload allows arbitrary code execution", "body": "The file upload endpoint does not validate file type. Uploading a .php file and accessing it via URL executes PHP code.", "type": "security"}
+{"title": "JWT secret is hardcoded in source code", "body": "The JWT signing secret is hardcoded as 'secret123' in auth.py. It should be loaded from environment variable.", "type": "security"}
+{"title": "CORS policy allows any origin", "body": "The API sets Access-Control-Allow-Origin: * which allows any website to make authenticated requests.", "type": "security"}
+{"title": "Path traversal vulnerability in file download", "body": "The download endpoint does not sanitize the filename parameter. Requesting ../etc/passwd downloads system files.", "type": "security"}
+{"title": "CSRF token missing on state-changing requests", "body": "POST, PUT and DELETE endpoints do not validate CSRF tokens. This allows cross-site request forgery attacks.", "type": "security"}
+{"title": "Encrypt sensitive PII fields at rest", "body": "User phone numbers and SSNs are stored in plaintext. Encrypt these fields using AES-256 before storing.", "type": "security"}
+{"title": "Add Content Security Policy headers", "body": "The app sends no CSP headers. Add a strict Content-Security-Policy to prevent XSS attacks.", "type": "security"}
+{"title": "Session tokens not invalidated on logout", "body": "After logout, the JWT token remains valid until its natural expiry. Add it to a blocklist on logout.", "type": "security"}
+{"title": "Webhook signatures not verified", "body": "Incoming webhooks from payment providers are processed without signature verification. Verify HMAC signatures.", "type": "security"}
+{"title": "Replace bcrypt with Argon2 for password hashing", "body": "bcrypt is showing its age. Migrate to Argon2id which is the current recommended password hashing algorithm.", "type": "security"}
+{"title": "Add security headers middleware", "body": "Missing X-Frame-Options, X-Content-Type-Options and Referrer-Policy headers. Add a security headers middleware.", "type": "security"}
+{"title": "Implement secret scanning in CI pipeline", "body": "Developers occasionally commit API keys. Add truffleHog or similar to the CI pipeline to block secret commits.", "type": "security"}
+{"title": "Rotate API keys and document rotation procedure", "body": "API keys are never rotated. Implement 90-day key rotation with overlap period and document the procedure.", "type": "security"}
+{"title": "Add dependency vulnerability scanning", "body": "Dependencies are never checked for known CVEs. Add Safety (Python) and npm audit to the CI pipeline.", "type": "security"}
+{"title": "Upgrade to TLS 1.3", "body": "The server supports TLS 1.0 and 1.1 which have known vulnerabilities. Disable them and require TLS 1.2+.", "type": "security"}
+{"title": "Stored XSS vulnerability in user bio field", "body": "Script tags entered into user bio are rendered unescaped on the public profile page allowing XSS.", "type": "security"}
+{"title": "SSRF vulnerability in avatar URL fetcher", "body": "Fetching remote avatar URLs allows requests to internal metadata IPs like 169.254.169.254.", "type": "security"}
+{"title": "Missing authorization check on admin export endpoint", "body": "Any authenticated user can call /api/admin/export without role verification.", "type": "security"}
+{"title": "Password reset tokens are predictable", "body": "Reset tokens use random.randint instead of secrets.token_urlsafe which weakens entropy.", "type": "security"}
+{"title": "Open redirect in login next parameter", "body": "The ?next= query parameter redirects to arbitrary external URLs after login without host validation.", "type": "security"}
+{"title": "Sensitive tokens logged in plain text", "body": "HTTP middleware logs full Authorization bearer headers to application log files.", "type": "security"}
+{"title": "XML external entity injection in invoice parser", "body": "XML parser allows external entities (XXE) which can read local files on the server.", "type": "security"}
+{"title": "Enforce brute-force lockout on login attempts", "body": "Unlimited failed login attempts are allowed per account without backoff or lockout.", "type": "security"}
+{"title": "Add dark mode support to the UI", "body": "Users have requested a dark mode toggle. The app should respect the system prefers-color-scheme and allow manual override.", "type": "feature"}
+{"title": "Support multiple currencies in checkout", "body": "Currently only USD is supported. We need to support EUR, GBP, JPY and CAD with live exchange rates.", "type": "feature"}
+{"title": "Add export to CSV functionality", "body": "Users want to export their data to CSV for offline analysis. Add an Export button to the dashboard.", "type": "feature"}
+{"title": "Implement two-factor authentication", "body": "Add TOTP-based 2FA to the login flow. Users should be able to enable it from account settings.", "type": "feature"}
+{"title": "Add webhook support for payment events", "body": "Merchants need webhooks for payment.succeeded, payment.failed and refund.created events.", "type": "feature"}
+{"title": "Add pagination to the users list API", "body": "GET /api/users returns all users with no limit. Add cursor-based pagination with a default page size of 50.", "type": "feature"}
+{"title": "Support Google OAuth login", "body": "Add Sign in with Google as an alternative to email/password. Use OAuth 2.0 PKCE flow.", "type": "feature"}
+{"title": "Add rate limiting to API endpoints", "body": "The API has no rate limiting. Add per-IP and per-token rate limiting with configurable limits.", "type": "feature"}
+{"title": "Implement full-text search for products", "body": "The current product search only matches exact names. Implement full-text search using Elasticsearch or PostgreSQL FTS.", "type": "feature"}
+{"title": "Add email notification for failed payments", "body": "When a payment fails, the customer should receive an email explaining the reason and next steps.", "type": "feature"}
+{"title": "Add multi-language support (i18n)", "body": "The application is English-only. Add i18n support for Spanish, French, German and Japanese.", "type": "feature"}
+{"title": "Build a CLI tool for batch importing customers", "body": "Support teams need to import large customer lists from CSV. Build a CLI tool that validates and bulk-imports records.", "type": "feature"}
+{"title": "Add Stripe payment method support", "body": "Currently only PayPal is supported. Integrate Stripe for credit/debit card payments.", "type": "feature"}
+{"title": "Create a mobile app for order tracking", "body": "Customers want to track orders from their phone. Build a React Native app that uses the existing REST API.", "type": "feature"}
+{"title": "Add audit log for admin actions", "body": "There is no record of what admins do. Log all admin actions (create, update, delete) to an audit_log table.", "type": "feature"}
+{"title": "Support bulk operations in the REST API", "body": "Clients have to send individual requests for each resource. Add batch endpoints for create, update and delete.", "type": "feature"}
+{"title": "Add server-sent events for real-time notifications", "body": "Replace polling with SSE so the UI updates in real time when new orders arrive or statuses change.", "type": "feature"}
+{"title": "Add GraphQL API layer", "body": "REST clients over-fetch data. Add a GraphQL API layer so clients can query exactly the fields they need.", "type": "feature"}
+{"title": "Build job scheduling system", "body": "Some tasks need to run at specific times. Build a cron-based scheduler that persists job definitions to the database.", "type": "feature"}
+{"title": "Add feature flags system", "body": "Deploying features to all users at once is risky. Add a feature flag system for gradual rollouts.", "type": "feature"}
+{"title": "Support file attachments in messages", "body": "Users can send text messages but cannot attach files. Add support for image, PDF and document attachments.", "type": "feature"}
+{"title": "Build a recommendation engine", "body": "Add product recommendations based on purchase history using collaborative filtering.", "type": "feature"}
+{"title": "Add support for custom domains", "body": "Organizations want to use their own domain names. Add custom domain mapping with automatic SSL via Let's Encrypt.", "type": "feature"}
+{"title": "Build analytics dashboard for admins", "body": "Admins have no visibility into usage. Build a dashboard showing DAU, revenue, error rates and latency percentiles.", "type": "feature"}
+{"title": "Add import from spreadsheet feature", "body": "Users want to import existing data from Excel or Google Sheets. Support xlsx and csv formats.", "type": "feature"}
+{"title": "Merge duplicate customer records", "body": "There are duplicate customer records from multiple import sources. Add a deduplication tool based on email and phone.", "type": "feature"}
+{"title": "Add support for SAML SSO", "body": "Enterprise customers require SAML 2.0 SSO. Integrate with Okta, Azure AD and other IdPs.", "type": "feature"}
+{"title": "Build a data export pipeline for GDPR compliance", "body": "GDPR requires data portability. Build an export pipeline that generates a ZIP with all user data.", "type": "feature"}
+{"title": "Add multi-tenant support", "body": "The system is single-tenant. Refactor to support multiple organizations with data isolation.", "type": "feature"}
+{"title": "Add OpenTelemetry tracing", "body": "We have no distributed tracing. Add OpenTelemetry instrumentation for all HTTP calls and database queries.", "type": "feature"}
+{"title": "Extract payment logic into a service class", "body": "The PaymentController is 800 lines long. Extract all payment processing logic into a dedicated PaymentService.", "type": "refactor"}
+{"title": "Replace raw SQL with ORM queries", "body": "Several modules use raw SQL strings. Migrate all queries to use the SQLAlchemy ORM for consistency and safety.", "type": "refactor"}
+{"title": "Split monolithic config.py into modules", "body": "config.py has grown to 400 lines. Split into database.py, cache.py, email.py and auth.py config modules.", "type": "refactor"}
+{"title": "Remove deprecated jQuery dependency", "body": "The frontend still loads jQuery 1.x for two helper functions. Replace with vanilla JS and remove the dependency.", "type": "refactor"}
+{"title": "Consolidate duplicate error handling middleware", "body": "There are three separate error handling middlewares that do similar things. Merge them into a single ErrorHandler.", "type": "refactor"}
+{"title": "Rename ambiguous variable names in billing module", "body": "Variables like x, temp, and data2 in billing/invoice.py make the code hard to understand. Rename to descriptive names.", "type": "refactor"}
+{"title": "Extract magic numbers into named constants", "body": "Values like 0.075 (tax rate) and 86400 (session TTL) are scattered throughout the code without explanation.", "type": "refactor"}
+{"title": "Migrate from callbacks to async/await", "body": "The notification service uses nested callbacks 5 levels deep. Refactor to use async/await for readability.", "type": "refactor"}
+{"title": "Split UserController into separate read and write services", "body": "UserController handles authentication, profile, settings, and billing. Split into focused services following CQRS.", "type": "refactor"}
+{"title": "Replace string-based event types with an enum", "body": "Event types are compared as raw strings throughout the codebase. Define an EventType enum for type safety.", "type": "refactor"}
+{"title": "Move inline CSS to a stylesheet", "body": "Components have hundreds of lines of inline style attributes. Extract to CSS modules for maintainability.", "type": "refactor"}
+{"title": "Replace manual date formatting with a library", "body": "Date formatting is done manually in 15 places with inconsistent results. Use date-fns consistently.", "type": "refactor"}
+{"title": "Decouple notification sending from business logic", "body": "Every service method directly calls the notification service. Use an event bus instead to decouple them.", "type": "refactor"}
+{"title": "Migrate from class components to React hooks", "body": "All React components use class-based lifecycle methods. Migrate to functional components with hooks.", "type": "refactor"}
+{"title": "Replace printf debugging with structured logging", "body": "The codebase has hundreds of print() statements used for debugging. Replace with structlog for structured logging.", "type": "refactor"}
+{"title": "Normalize database schema to 3NF", "body": "Several tables have transitive dependencies. Normalize to 3NF and create proper junction tables.", "type": "refactor"}
+{"title": "Migrate from REST to tRPC", "body": "Replace the REST API with tRPC for end-to-end type safety between frontend and backend.", "type": "refactor"}
+{"title": "Remove unused feature flags", "body": "There are 30+ feature flags from past experiments that are always true. Clean them up and remove dead code.", "type": "refactor"}
+{"title": "Replace lodash with native JS methods", "body": "lodash adds 70KB to the bundle. Replace all usages with native Array and Object methods.", "type": "refactor"}
+{"title": "Deduplicate validation logic across controllers", "body": "Email and phone validation regexes are copy-pasted across five controllers. Extract a shared validator helper.", "type": "refactor"}
+{"title": "Convert legacy unittest classes to pytest functions", "body": "Refactor verbose TestCase subclasses to clean pytest functions and fixtures.", "type": "refactor"}
+{"title": "Simplify deeply nested conditionals in checkout", "body": "Use early returns and guard clauses to flatten 6 levels of nested if statements in process_checkout().", "type": "refactor"}
+{"title": "Replace global mutable state with dependency injection", "body": "Services import a global db singleton directly. Inject session dependencies cleanly for modularity.", "type": "refactor"}
+{"title": "Clean up dead imports and unused helpers", "body": "Remove deprecated legacy functions and unused module imports across billing and auth packages.", "type": "refactor"}
+{"title": "Add JSDoc documentation to all public functions", "body": "The public API functions in utils.js have no documentation. Add JSDoc comments with param and return type annotations.", "type": "documentation"}
+{"title": "Write README for the deployment process", "body": "New engineers have difficulty deploying. Document the full deployment process including environment variables and CI steps.", "type": "documentation"}
+{"title": "Add OpenAPI spec for the REST API", "body": "The API has no machine-readable specification. Add an OpenAPI 3.0 spec so clients can generate SDKs.", "type": "documentation"}
+{"title": "Document the data model and entity relationships", "body": "The database schema has no documentation. Create an ER diagram and document each table and its relationships.", "type": "documentation"}
+{"title": "Add code examples to the Python SDK docs", "body": "The SDK docs explain what functions do but have no examples. Add a Getting Started guide with working code snippets.", "type": "documentation"}
+{"title": "Write missing docstrings for the ML pipeline", "body": "Classes in ml/pipeline.py have no docstrings. Add Google-style docstrings explaining inputs, outputs and side effects.", "type": "documentation"}
+{"title": "Update CONTRIBUTING guide for new developers", "body": "CONTRIBUTING.md still references Python 3.7 and old lint commands. Update setup instructions and PR checklist.", "type": "documentation"}
+{"title": "Document environment variables in .env.example", "body": "Several new configuration flags are missing descriptions in README and .env.example.", "type": "documentation"}
+{"title": "Write architecture decision record for queue backend", "body": "Add an ADR explaining why Redis Streams was chosen over RabbitMQ for background task processing.", "type": "documentation"}
+{"title": "Add troubleshooting guide for Docker local setup", "body": "Document common port conflicts and volume permission issues in docs/troubleshooting.md.", "type": "documentation"}
+{"title": "Document webhook payload schemas and retry policy", "body": "Add developer docs detailing JSON schemas, headers, and exponential backoff timing for webhooks.", "type": "documentation"}
+{"title": "Add changelog entries for v2.4 release", "body": "Update CHANGELOG.md with breaking changes, migration steps, and new API endpoints for v2.4.", "type": "documentation"}
+{"title": "Create onboarding guide for backend engineers", "body": "Write a walkthrough of directory layout, database migrations, and local testing commands.", "type": "documentation"}
+{"title": "Document rate limiting headers and error codes", "body": "API docs do not mention X-RateLimit-Remaining headers or 429 retry-after behavior. Update API reference.", "type": "documentation"}
+{"title": "Add inline usage examples to CLI help text", "body": "Update --help descriptions and man pages with clear command-line examples.", "type": "documentation"}
+{"title": "Fix broken links in docs/index.md", "body": "Several relative markdown links in the documentation site return 404 after files were moved.", "type": "documentation"}
+{"title": "Document backup and disaster recovery runbook", "body": "Write step-by-step runbook instructions for restoring PostgreSQL snapshots in staging and production.", "type": "documentation"}
+{"title": "Add TypeScript type reference to frontend docs", "body": "Document shared interfaces, props, and store state types in docs/frontend.md.", "type": "documentation"}
+{"title": "Write migration guide from v1 to v2 API", "body": "Document deprecated endpoints, payload changes, and authentication differences between API v1 and v2.", "type": "documentation"}
+{"title": "Document security reporting policy in SECURITY.md", "body": "Add responsible disclosure instructions and PGP key details to SECURITY.md.", "type": "documentation"}
+{"title": "Add tests for the invoice rounding edge cases", "body": "The invoice module has 40% test coverage. Add unit tests for rounding with JPY, KWD, BHD and other non-decimal currencies.", "type": "test"}
+{"title": "Fix flaky integration test for email sending", "body": "test_send_welcome_email fails intermittently with a timeout. The test should mock the SMTP server instead of using a real one.", "type": "test"}
+{"title": "Add end-to-end tests for the checkout flow", "body": "There are no E2E tests covering the full checkout flow from cart to payment confirmation.", "type": "test"}
+{"title": "Increase test coverage of the auth module to 90%", "body": "auth.py has 55% coverage. Add tests for token refresh, expired tokens, invalid signatures and concurrent login.", "type": "test"}
+{"title": "Add property-based tests for data serializers", "body": "The serializers only have example-based tests. Add hypothesis-based property tests to find edge cases.", "type": "test"}
+{"title": "Add contract tests for external API integrations", "body": "External API changes have broken us twice. Add Pact consumer-driven contract tests for Stripe and SendGrid.", "type": "test"}
+{"title": "Add load tests for the payment endpoint", "body": "We have no data on how the payment API performs under load. Add Locust load tests targeting 1000 RPS.", "type": "test"}
+{"title": "Fix test isolation: tests share global state", "body": "Some tests pass individually but fail in suite because they share a singleton. Reset state in setUp/tearDown.", "type": "test"}
+{"title": "Add snapshot tests for all UI components", "body": "UI regressions are caught too late. Add Jest snapshot tests for every component.", "type": "test"}
+{"title": "Implement mutation testing to find weak tests", "body": "Our 85% code coverage gives false confidence. Run mutmut to find mutations that tests miss.", "type": "test"}
+{"title": "Add performance regression tests", "body": "Database query time regressions are caught in production. Add benchmark tests that fail if p95 latency degrades.", "type": "test"}
+{"title": "Write migration tests for database schema changes", "body": "Schema migrations sometimes break existing data. Add tests that run migrations on a copy of production data.", "type": "test"}
+{"title": "Add chaos engineering tests", "body": "We have never tested failure scenarios. Add chaos tests that kill database connections and check recovery.", "type": "test"}
+{"title": "Add unit tests for currency conversion helpers", "body": "Write pytest parametrized tests covering USD, EUR, JPY, and zero-amount edge cases.", "type": "test"}
+{"title": "Add Playwright browser tests for login flow", "body": "Automate UI testing for login, invalid password errors, and password reset form.", "type": "test"}
+{"title": "Mock external GitHub API calls in unit tests", "body": "Unit tests currently hit live GitHub API and fail offline. Use pytest-httpx mocks.", "type": "test"}
+{"title": "Add regression test for issue #189 tax bug", "body": "Write a dedicated test case verifying tax is applied only once after discount.", "type": "test"}
+{"title": "Add accessibility automated tests with axe-core", "body": "Include automated WCAG accessibility assertions in the frontend test suite.", "type": "test"}
+{"title": "Add test fixtures for multi-tenant permissions", "body": "Create reusable pytest fixtures for admin, member, and viewer roles across integration tests.", "type": "test"}
+{"title": "Verify code coverage threshold in CI", "body": "Configure pytest-cov to fail the CI build if coverage drops below 80%.", "type": "test"}
+{"title": "Fix slow database queries on the dashboard", "body": "The dashboard makes 47 sequential N+1 queries when loading. Add eager loading and reduce to 3 queries total.", "type": "performance"}
+{"title": "Optimize image resizing on upload", "body": "Image uploads block the web worker for 2-3 seconds during resizing. Move to a background task queue.", "type": "performance"}
+{"title": "Add database connection pooling", "body": "Every API request opens a new database connection. Implement connection pooling with a max of 20 connections.", "type": "performance"}
+{"title": "Cache expensive report aggregations", "body": "The monthly report endpoint runs a 15-second aggregation query on every request. Cache results with a 1-hour TTL.", "type": "performance"}
+{"title": "Reduce bundle size by lazy-loading route components", "body": "The frontend bundle is 4.2MB. Lazy-load route components to get initial bundle under 500KB.", "type": "performance"}
+{"title": "Replace synchronous file I/O with async in workers", "body": "Worker processes use blocking file I/O which causes the event loop to stall. Switch to aiofiles.", "type": "performance"}
+{"title": "Implement database query result caching", "body": "Repeated identical queries hit the database every time. Add an LRU cache with configurable size and TTL.", "type": "performance"}
+{"title": "Add CDN for static assets", "body": "Static files are served from the app server. Move CSS, JS and images to a CDN to reduce latency globally.", "type": "performance"}
+{"title": "Compress API responses with gzip", "body": "API responses can be 2-3MB of JSON. Enable gzip compression to reduce transfer size by ~80%.", "type": "performance"}
+{"title": "Index frequently queried database columns", "body": "Queries on user.email and order.created_at are doing full table scans. Add indexes to these columns.", "type": "performance"}
+{"title": "Profile and reduce memory usage in data pipeline", "body": "The nightly ETL pipeline peaks at 16GB RAM and is killed by OOM. Profile with memory_profiler and optimize.", "type": "performance"}
+{"title": "Add HTTP/2 support to the API server", "body": "The API server uses HTTP/1.1. Enable HTTP/2 for multiplexing and header compression benefits.", "type": "performance"}
+{"title": "Implement connection pooling for Redis", "body": "Each Redis operation opens a new connection. Use a connection pool with a configured max size.", "type": "performance"}
+{"title": "Add HTTP caching headers to static assets", "body": "Static assets are re-downloaded on every page load. Add Cache-Control and ETag headers for browser caching.", "type": "performance"}
+{"title": "Precompute and cache dashboard aggregations", "body": "Dashboard aggregations are computed on page load. Precompute them every 5 minutes and cache the results.", "type": "performance"}
+{"title": "Stream large CSV exports instead of buffering in memory", "body": "Generating 100k-row CSV exports loads entire file into RAM. Use StreamingResponse generator.", "type": "performance"}
+{"title": "Batch SQL inserts during bulk import", "body": "Bulk import executes 10,000 individual INSERT statements. Use executemany batch inserts to cut latency by 10x.", "type": "performance"}
+{"title": "Optimize regex compilation inside request hot path", "body": "Regex patterns are compiled on every HTTP request. Precompile patterns once at module load time.", "type": "performance"}
+{"title": "Debounce search input queries in frontend", "body": "Typing in the search bar fires an API call on every keystroke. Add 250ms debounce to reduce server load.", "type": "performance"}
+{"title": "Use virtual scrolling for 10k-row log viewer", "body": "Rendering thousands of DOM nodes freezes the browser tab. Implement virtualized list rendering.", "type": "performance"}

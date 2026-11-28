@@ -1,0 +1,7 @@
+# secrets and local state
+backend/.env
+backend/agent.db
+backend/.venv/
+**/__pycache__/
+.jda_deps/
+node_modules/
