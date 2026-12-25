@@ -44,7 +44,12 @@ class LocalizeNode:
             return await self._fail("Failed to clone repository: " + (err.strip().splitlines() or ["unknown error"])[-1][:140], term)
         term.append(["g", "clone ok"])
 
-        _, head, _ = await git.run("symbolic-ref", "--short", "HEAD")
+        code, head, err = await git.run("symbolic-ref", "--short", "HEAD")
+        if code != 0:
+            return await self._fail(
+                f"Could not determine default branch: {(err or head or 'unknown error').strip()[:140]}",
+                term,
+            )
         s.default_branch = head.strip() or "main"
         await git.run("config", "--local", "gc.auto", "0")
         # Keep installed dependencies out of the diff.

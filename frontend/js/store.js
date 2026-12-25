@@ -32,6 +32,7 @@ export const store = createStore({
   approved: false,
   steerMessages: [],
   theme: null,
+  budget: null,
 });
 
 export { NODE_LABELS };

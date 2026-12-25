@@ -2,12 +2,13 @@ import logging
 import uuid
 import json
 import asyncio
+import secrets
 from datetime import datetime
 from typing import Dict, List, Optional
 import shutil
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request, Header
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from pydantic import BaseModel, Field, field_validator
 
 from db.database import get_db
@@ -21,6 +22,50 @@ from ml.issue_classifier import IssueClassifier
 public = APIRouter()
 router = APIRouter(dependencies=[Depends(require_api_key)])
 _classifier = IssueClassifier()
+
+# --- CSRF protection ---------------------------------------------------------
+# One server-generated token per process. Clients fetch it via GET /api/csrf-token
+# and must send it back as the X-CSRF-Token header on state-changing requests.
+_csrf_token: Optional[str] = None
+
+
+def _ensure_csrf_token() -> str:
+    global _csrf_token
+    if _csrf_token is None:
+        _csrf_token = secrets.token_urlsafe(32)
+    return _csrf_token
+
+
+async def require_csrf(
+    request: Request,
+    x_csrf_token: Optional[str] = Header(default=None),
+):
+    """Require a valid CSRF token on state-changing methods when API auth is off.
+
+    When API_KEY is set, the API key itself authenticates the caller, so CSRF
+    is not needed. When API_KEY is unset (localhost dev), CSRF protects against
+    cross-site forged requests from a victim's browser.
+    """
+    if settings.api_key:
+        return  # API key already authenticates; skip CSRF
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    expected = _ensure_csrf_token()
+    if not x_csrf_token or not _constant_time_compare(x_csrf_token, expected):
+        raise HTTPException(status_code=403, detail="Missing or invalid CSRF token")
+
+
+def _constant_time_compare(a: str, b: str) -> bool:
+    if len(a) != len(b):
+        return False
+    result = 0
+    for x, y in zip(a, b):
+        result |= ord(x) ^ ord(y)
+    return result == 0
+
+
+# Apply CSRF to all state-changing routes on the authenticated router.
+router.dependencies.append(Depends(require_csrf))
 
 
 class StartRunRequest(BaseModel):
@@ -88,6 +133,26 @@ async def health():
     }
 
 
+@public.get("/api/budget")
+async def get_budget():
+    """Return the run budget limits so the frontend can render accurate progress bars."""
+    return {
+        "max_tokens_per_run": settings.max_tokens_per_run,
+        "max_cost_per_run": settings.max_cost_per_run,
+        "max_iterations": settings.max_iterations,
+        "max_run_seconds": settings.max_run_seconds,
+        "max_diff_lines": settings.max_diff_lines,
+        "max_concurrent_runs": settings.max_concurrent_runs,
+        "gate_timeout_seconds": settings.gate_timeout_seconds,
+    }
+
+
+@public.get("/api/csrf-token")
+async def get_csrf_token():
+    """Return a CSRF token for clients to include on state-changing requests."""
+    return {"csrf_token": _ensure_csrf_token()}
+
+
 @router.post("/ml/classify")
 async def classify_issue(body: ClassifyRequest):
     label, confidence = _classifier.predict(f"{body.title} {body.body}")
@@ -108,7 +173,12 @@ async def start_run(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
-    active = (await db.execute(select(Run).where(Run.status == "running"))).scalars().all()
+    # Atomically lock running runs to prevent a TOCTOU race where two
+    # requests both pass the concurrency check before either inserts.
+    result = await db.execute(
+        select(Run).where(Run.status == "running").with_for_update()
+    )
+    active = result.scalars().all()
     if len(active) >= settings.max_concurrent_runs:
         raise HTTPException(status_code=429, detail=f"{settings.max_concurrent_runs} runs are already in progress. Wait for one to finish or cancel it.")
     run_id = str(uuid.uuid4())

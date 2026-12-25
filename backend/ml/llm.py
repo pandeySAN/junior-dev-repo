@@ -1,5 +1,6 @@
 import json
 import os
+import asyncio
 from typing import Dict, List, Tuple
 from agent.safety import UNTRUSTED_NOTICE, wrap_untrusted
 from config import settings
@@ -21,16 +22,19 @@ class LLMClient:
         from openai import AsyncOpenAI
         if not settings.openai_api_key or settings.openai_api_key == "sk-...":
             raise RuntimeError("OPENAI_API_KEY is not configured in backend/.env")
-        client = AsyncOpenAI(api_key=settings.openai_api_key)
+        client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=60.0)
         all_messages = []
         if system:
             all_messages.append({"role": "system", "content": system})
         all_messages.extend(messages)
-        resp = await client.chat.completions.create(
-            model=settings.openai_model,
-            messages=all_messages,
-            temperature=0.2,
-            max_tokens=4096,
+        resp = await asyncio.wait_for(
+            client.chat.completions.create(
+                model=settings.openai_model,
+                messages=all_messages,
+                temperature=0.2,
+                max_tokens=4096,
+            ),
+            timeout=60.0,
         )
         content = resp.choices[0].message.content or ""
         tokens = resp.usage.total_tokens if resp.usage else 0
@@ -41,12 +45,15 @@ class LLMClient:
         import anthropic
         if not settings.anthropic_api_key or settings.anthropic_api_key.endswith("..."):
             raise RuntimeError("ANTHROPIC_API_KEY is not configured in backend/.env")
-        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
-        resp = await client.messages.create(
-            model=settings.anthropic_model,
-            max_tokens=4096,
-            system=system or "You are a senior software engineer.",
-            messages=messages,
+        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=60.0)
+        resp = await asyncio.wait_for(
+            client.messages.create(
+                model=settings.anthropic_model,
+                max_tokens=4096,
+                system=system or "You are a senior software engineer.",
+                messages=messages,
+            ),
+            timeout=60.0,
         )
         content = resp.content[0].text if resp.content else ""
         tokens = resp.usage.input_tokens + resp.usage.output_tokens

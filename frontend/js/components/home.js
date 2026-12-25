@@ -1,8 +1,17 @@
 import { store } from '../store.js';
 import { connect } from '../ws.js';
-import { apiFetch, errorText } from '../api.js';
+import { apiFetch, errorText, loadCsrfToken } from '../api.js';
 
 let _polling = null;
+
+async function loadBudget() {
+  try {
+    const resp = await apiFetch('/api/budget');
+    if (resp.ok) {
+      store.set({ budget: await resp.json() });
+    }
+  } catch (_) {}
+}
 
 export function renderHome(root, state) {
   if (root.dataset.view !== 'home') {
@@ -30,6 +39,9 @@ export function renderHome(root, state) {
           <div id="runs-items"></div>
         </div>
       </div>`;
+
+    loadCsrfToken();
+    loadBudget();
 
     document.getElementById('run-form').onsubmit = async e => {
       e.preventDefault();
