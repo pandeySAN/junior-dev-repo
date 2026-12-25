@@ -133,7 +133,7 @@ async def health():
     }
 
 
-@public.get("/api/budget")
+@public.get("/budget")
 async def get_budget():
     """Return the run budget limits so the frontend can render accurate progress bars."""
     return {
@@ -147,7 +147,7 @@ async def get_budget():
     }
 
 
-@public.get("/api/csrf-token")
+@public.get("/csrf-token")
 async def get_csrf_token():
     """Return a CSRF token for clients to include on state-changing requests."""
     return {"csrf_token": _ensure_csrf_token()}
