@@ -22,7 +22,11 @@ class LLMClient:
         from openai import AsyncOpenAI
         if not settings.openai_api_key or settings.openai_api_key == "sk-...":
             raise RuntimeError("OPENAI_API_KEY is not configured in backend/.env")
-        client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=60.0)
+        client = AsyncOpenAI(
+            api_key=settings.openai_api_key,
+            base_url=settings.openai_base_url or None,
+            timeout=60.0,
+        )
         all_messages = []
         if system:
             all_messages.append({"role": "system", "content": system})
