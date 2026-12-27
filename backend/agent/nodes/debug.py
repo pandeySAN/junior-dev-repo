@@ -1,3 +1,4 @@
+from agent.context import source_files
 from agent.patching import apply_patches
 from agent.state import AgentState
 from ml.llm import LLMClient
@@ -16,7 +17,7 @@ class DebugNode:
 
         context = {
             "issue": s.issue, "plan": s.plan, "test_results": s.test_results,
-            "repo_path": s.repo_path, "relevant_files": s.relevant_files[:5],
+            "repo_path": s.repo_path, "relevant_files": source_files(s),
             "iteration": s.iteration, "steer_notes": s.steer_notes,
         }
         result = await self.llm.debug(context)

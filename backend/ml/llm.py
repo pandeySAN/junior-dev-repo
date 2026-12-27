@@ -139,7 +139,7 @@ Relevant files:
         for rel in context.get("test_files", []):
             with open(os.path.join(context.get("repo_path", ""), rel), errors="replace") as fh:
                 files_info.append(f"### {rel} (existing tests)\n{fh.read()[:15000]}")
-        for f in context.get("relevant_files", [])[:3]:
+        for f in context.get("relevant_files", [])[:5]:
             path = os.path.join(context.get("repo_path", ""), f.get("path", f.get("file", "")))
             try:
                 content = open(path).read()[:30000]
@@ -174,7 +174,7 @@ Relevant files:
         try:
             data = _extract_json(text)
         except Exception:
-            data = {"patches": []}
+            data = {"patches": [], "error": "the model reply was not valid JSON (it may have been cut off)"}
         data["tokens"] = tokens
         data["cost"] = cost
         return data
@@ -184,6 +184,11 @@ Relevant files:
         failures = "\n".join(context.get("test_results", {}).get("failures", [])[:10])
         test_output = context.get("test_results", {}).get("output", "")[:2000]
         steer_str = "\n".join(f"- {n}" for n in context.get("steer_notes", []))
+        sources = []
+        for item in context.get("relevant_files", []):
+            with open(item["path"], errors="replace") as fh:
+                sources.append(f"### {item['file']}\n{fh.read()[:30000]}")
+        sources_str = "\n\n".join(sources)
         prompt = f"""Debug these test failures and return JSON with:
 - cause: root cause explanation
 - fix: description of the fix
@@ -193,7 +198,10 @@ Test failures:
 {wrap_untrusted('failures', failures, 2000)}
 
 Test output:
-{wrap_untrusted('output', test_output, 2000)}"""
+{wrap_untrusted('output', test_output, 2000)}
+
+Current file contents (copy search text exactly from here):
+{wrap_untrusted('files', sources_str, 60000)}"""
         if steer_str:
             prompt += f"\n\nUser guidance:\n{steer_str}"
 

@@ -1,5 +1,6 @@
 import os
 
+from agent.context import source_files
 from agent.patching import apply_patches
 from agent.safety import is_test_path
 from agent.state import AgentState
@@ -20,7 +21,7 @@ class CodeNode:
         context = {
             "issue": s.issue,
             "plan": s.plan,
-            "relevant_files": s.relevant_files[:5],
+            "relevant_files": source_files(s),
             "test_files": related_tests(s.repo_path, s.plan.get("files_to_change", [])),
             "repo_path": s.repo_path,
             "iteration": s.iteration,
@@ -37,7 +38,9 @@ class CodeNode:
         if applied:
             text = applied[0].get("description") or f"Applied {len(applied)} patch(es)."
         else:
-            text = "Generated code but no patches could be applied."
+            reasons = [line for colour, line in term if colour == "y"]
+            why = result.get("error") or "; ".join(reasons) or "the model returned no patches"
+            text = f"Generated code but no patches could be applied: {why}"
             term.append(["y", "warning: no patches applied"])
 
         await self.emit({

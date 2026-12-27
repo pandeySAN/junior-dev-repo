@@ -1,5 +1,6 @@
 import re
 
+from agent.safety import is_test_path
 from agent.state import AgentState
 from config import settings
 from sandbox.executor import SandboxExecutor
@@ -58,7 +59,15 @@ class VerifyNode:
             code, passed_count, error_count, failures, s.baseline_failed, runner
         )
 
-        if all_passed:
+        unchanged = all_passed and all(is_test_path(p.get("file", "")) for p in s.patches)
+        if unchanged:
+            all_passed = False
+            s.test_results["failures"] = ["No source code was changed. Fix the bug in a source file."]
+
+        if unchanged:
+            text = "No source code was changed, so passing tests prove nothing."
+            kind = "bad"
+        elif all_passed:
             extra = f", {len(s.baseline_failed)} pre-existing failure unchanged" if s.baseline_failed else ""
             text = f"All green: {passed_count} passed{extra}." if runner == "pytest" else "Test command succeeded."
             kind = "ok"
