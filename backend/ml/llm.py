@@ -194,6 +194,9 @@ Relevant files:
 - fix: description of the fix
 - patches: list of patch objects with file, search, replace
 
+Your earlier patches are already applied. Tests that passed before them and fail now
+were most likely broken by those patches, so check your own change first.
+
 Test failures:
 {wrap_untrusted('failures', failures, 2000)}
 

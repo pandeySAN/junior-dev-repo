@@ -358,7 +358,7 @@ async def _run_agent(run_id: str, repo_url: str, issue_number: int):
         else:
             final_status = "failed"
         # Without a token the commit exists only in this clone, so keep it.
-        keep = final_status == "done" and not settings.github_token
+        keep = state.current_node == "publish" and not state.pr_url
         if keep:
             logging.warning("run %s: commit kept in %s", run_id, state.repo_path)
         if state.repo_path and not keep:

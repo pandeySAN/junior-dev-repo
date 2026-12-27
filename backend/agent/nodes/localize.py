@@ -56,7 +56,8 @@ class LocalizeNode:
         with open(f"{s.repo_path}/.git/info/exclude", "a") as fh:
             fh.write(f"\n{PY_DEPS_DIR}/\nnode_modules/\n__pycache__/\n*.pyc\n")
 
-        branch = f"agent/issue-{int(s.issue_number)}"
+        # The run id keeps the name unique, so a branch left by an earlier run cannot block the push.
+        branch = f"agent/issue-{int(s.issue_number)}-{s.run_id[:8]}"
         term.append(["d", f"$ git checkout -b {branch}"])
         if not await git.ok("checkout", "-b", branch):
             return await self._fail("Could not create working branch.", term)
