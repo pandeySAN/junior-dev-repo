@@ -9,18 +9,31 @@ let wantId = null;
 const TERMINAL = new Set(['done', 'failed', 'cancelled', 'needs_human', 'interrupted']);
 
 // After a dropped connection, reload what we missed so the timeline has no gaps.
+
 async function resync(id) {
   try {
-    const [rr, er] = await Promise.all([apiFetch(`/api/runs/${id}`), apiFetch(`/api/runs/${id}/events`)]);
+    const [rr, er] = await Promise.all([
+      apiFetch(`/api/runs/${id}`),
+      apiFetch(`/api/runs/${id}/events`)
+    ]);
+
     if (!rr.ok || !er.ok || store.get().runId !== id) return;
+
     const run = await rr.json();
-    const events = await er.json();
+    const payload = await er.json();
+    const events = Array.isArray(payload) ? payload : [];
+
     store.set(s => ({
-      run, events, hunks: events.filter(e => e.hunk).map(e => e.hunk),
+      run,
+      events,
+      hunks: events.filter(e => e?.hunk).map(e => e.hunk),
       cursor: s.playing ? events.length - 1 : s.cursor,
     }));
-  } catch (_) {}
+  } catch (error) {
+    console.error('Run resync failed:', error);
+  }
 }
+
 
 export function connect(id) {
   disconnect();

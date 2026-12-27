@@ -3,6 +3,8 @@ import { NODE_LABELS } from '../store.js';
 const NODE_ORDER = ['analyze','localize','plan','gate','code','verify','debug','review','publish'];
 
 export function renderTimeline(events, cursor, steerMessages) {
+  events = Array.isArray(events) ? events : [];
+  steerMessages = Array.isArray(steerMessages) ? steerMessages : [];
   const el = document.getElementById('tl');
   const cnt = document.getElementById('cnt');
   if (!el) return;
