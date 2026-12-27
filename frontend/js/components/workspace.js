@@ -80,7 +80,12 @@ export function renderWorkspace(root, state) {
     renderGraph();
   }
 
-  const { events, cursor, steerMessages, hunks, hunkDecisions, selectedNode } = state;
+const events = Array.isArray(state.events) ? state.events : [];
+const cursor = Number.isFinite(state.cursor) ? state.cursor : -1;
+const steerMessages = Array.isArray(state.steerMessages) ? state.steerMessages : [];
+const hunks = Array.isArray(state.hunks) ? state.hunks : [];
+const hunkDecisions = state.hunkDecisions || {};
+const selectedNode = state.selectedNode;
 
   renderHeader(state);
   renderTimeline(events, cursor, steerMessages);

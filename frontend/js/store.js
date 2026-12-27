@@ -1,38 +1,35 @@
-const NODE_LABELS = {
-  analyze: 'Analyze', localize: 'Localize', plan: 'Plan',
-  gate: 'Human gate', code: 'Code', verify: 'Verify',
-  debug: 'Debug', review: 'Review', publish: 'Open PR',
-};
 
 function createStore(initial) {
   let state = { ...initial };
   const listeners = new Set();
+
   return {
     get: () => state,
+
     set(patch) {
-      state = typeof patch === 'function' ? patch(state) : { ...state, ...patch };
-      listeners.forEach(fn => fn(state));
+      const updates = typeof patch === 'function'
+        ? patch(state)
+        : patch;
+
+      if (!updates || typeof updates !== 'object') {
+        return;
+      }
+
+      // Always merge partial updates with the existing state.
+      state = { ...state, ...updates };
+
+      listeners.forEach(fn => {
+        try {
+          fn(state);
+        } catch (error) {
+          console.error('Store subscriber error:', error);
+        }
+      });
     },
-    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
   };
 }
-
-export const store = createStore({
-  view: 'home',
-  runs: [],
-  runId: null,
-  run: null,
-  events: [],
-  hunks: [],
-  hunkDecisions: {},
-  selectedNode: null,
-  connected: false,
-  playing: true,
-  cursor: -1,
-  approved: false,
-  steerMessages: [],
-  theme: null,
-  budget: null,
-});
-
-export { NODE_LABELS };
