@@ -88,6 +88,8 @@ async def client():
 
 
 async def test_api_rejects_hostile_input(client):
+    token = (await client.get("/api/csrf-token")).json()["csrf_token"]
+    client.headers["X-CSRF-Token"] = token
     r = await client.post("/api/runs", json={"repo_url": "https://github.com/a/b; rm -rf ~", "issue_number": 1})
     assert r.status_code == 422
     r = await client.post("/api/runs", json={"repo_url": "https://github.com/a/b", "issue_number": -3})

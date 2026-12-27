@@ -41,6 +41,11 @@ export async function apiFetch(url, opts = {}, retried = false) {
     headers['X-CSRF-Token'] = csrfToken;
   }
   const resp = await fetch(url, { ...opts, headers });
+  if (resp.status === 403 && !retried) {
+    try { sessionStorage.removeItem(CSRF_KEY); } catch (_) {}
+    await loadCsrfToken();
+    return apiFetch(url, opts, true);
+  }
   if (resp.status === 401 && !retried) {
     const entered = window.prompt('This server needs an API key:');
     if (entered) { setKey(entered.trim()); return apiFetch(url, opts, true); }
