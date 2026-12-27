@@ -17,18 +17,12 @@ export function renderTests(events, cursor) {
   if (!named.length) named = statuses.map((_, i) => `test_${i + 1}`);
 
   const passCount = statuses.filter(s => s === 'pass').length;
-  const totalEvents = visible.length;
 
   let html = named.map((name, k) => {
     const s = statuses[k] || 'idle';
-    const label = k === 0 && s === 'pass' ? 'New and passing' : LAB[s] || s;
+    const label = LAB[s] || s;
     return `<div class="test"><code>${_escape(name)}</code><span class="b ${s}">${label}</span></div>`;
   }).join('');
-
-  if (statuses.length || totalEvents > 2) {
-    const otherStatus = totalEvents >= 3 ? 'pass' : 'idle';
-    html += `<div class="test"><span>Other tests</span><span class="b ${otherStatus}">${otherStatus === 'pass' ? 'Passing' : 'Not run'}</span></div>`;
-  }
 
   el.innerHTML = html || '<p class="empty">No test results yet.</p>';
   if (tsum) tsum.textContent = passCount >= named.length && passCount > 0 ? `${passCount} passed` : '';

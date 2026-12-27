@@ -357,7 +357,11 @@ async def _run_agent(run_id: str, repo_url: str, issue_number: int):
             final_status = "done"
         else:
             final_status = "failed"
-        if state.repo_path:
+        # Without a token the commit exists only in this clone, so keep it.
+        keep = final_status == "done" and not settings.github_token
+        if keep:
+            logging.warning("run %s: commit kept in %s", run_id, state.repo_path)
+        if state.repo_path and not keep:
             shutil.rmtree(state.repo_path, ignore_errors=True)
         async with AsyncSessionLocal() as db:
             run = await db.get(Run, run_id)

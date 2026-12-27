@@ -63,15 +63,6 @@ export function renderWorkspace(root, state) {
       const v = document.getElementById('steer').value.trim();
       if (!v) return;
       sendSteer(v);
-      const id = store.get().runId;
-      if (id) {
-        apiFetch(`/api/runs/${id}/steer`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: v }),
-        }).catch(() => {});
-      }
-      store.set(s => ({ steerMessages: [...s.steerMessages, { at: Math.max(0, s.cursor), text: v }] }));
       document.getElementById('steer').value = '';
     };
     document.getElementById('send').onclick = send;

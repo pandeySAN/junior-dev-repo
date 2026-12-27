@@ -68,7 +68,7 @@ class VerifyNode:
             text = "No source code was changed, so passing tests prove nothing."
             kind = "bad"
         elif all_passed:
-            extra = f", {len(s.baseline_failed)} pre-existing failure unchanged" if s.baseline_failed else ""
+            extra = f", {len(s.baseline_failed)} pre-existing failure unchanged" if s.baseline_failed and code != 0 else ""
             text = f"All green: {passed_count} passed{extra}." if runner == "pytest" else "Test command succeeded."
             kind = "ok"
         else:
@@ -90,7 +90,10 @@ def evaluate_results(code, passed, errors, failures, baseline_failed, runner="py
     and crashes are never tolerated."""
     if code == 0:
         return True, []
-    new_failures = [f for f in failures if not any(b in f for b in baseline_failed)]
+    new_failures = [
+        f for f in failures
+        if not any(re.search(rf"::{re.escape(b)}(?!\S)", f) for b in baseline_failed)
+    ]
     if runner != "pytest":
         return False, new_failures
     if code in (-1, 127) or errors > 0:

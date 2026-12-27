@@ -30,7 +30,7 @@ class PublishNode:
             term.append(["y", "no GITHUB_TOKEN: committed locally only, nothing was pushed"])
             await self.emit({
                 "node": "publish", "kind": "ok",
-                "text": "Changes committed on a local branch. Set GITHUB_TOKEN to push and open a PR.",
+                "text": f"Changes committed on branch {s.branch_name} in {s.repo_path}. Set GITHUB_TOKEN to push and open a PR.",
                 "term_lines": term, "pr_url": "", **s.metrics(),
             })
             return True
@@ -74,7 +74,7 @@ class PublishNode:
         body = (
             f"Fixes #{s.issue_number}\n\n**Plan**\n{steps}\n\n"
             f"**Test evidence**\n- {tests.get('passed', 0)} passed, "
-            f"{len(s.baseline_failed)} failing before and after (pre-existing)\n"
+            f"{tests.get('failed', 0)} still failing (pre-existing), {len(s.baseline_failed)} failing before\n"
             f"- Iterations used: {s.iteration}\n\n**Reviewer notes**\n{notes}\n\n"
             f"*Opened by Junior Dev Agent. A human must review before merging.*"
         )
