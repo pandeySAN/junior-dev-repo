@@ -74,7 +74,7 @@ class AgentOrchestrator:
 
         if not passed:
             await self._stop(
-                f"Tests still failing after {settings.max_iterations} iterations. "
+                f"No acceptable fix after {settings.max_iterations} iterations. "
                 "Stopping without opening a PR so a human can take over."
             )
             return

@@ -3,6 +3,20 @@ import ast
 import re
 from pathlib import Path
 
+from agent.safety import is_test_path
+
+NOT_SOURCE_DIRS = {"fixtures", "examples", "benchmarks", "docs"}
+
+
+def is_source(rel: str) -> bool:
+    parts = Path(rel).parts
+    return not is_test_path(rel) and not NOT_SOURCE_DIRS.intersection(parts[:-1])
+
+
+def _phrases(text: str, size: int = 4) -> set:
+    words = re.findall(r"[a-z]+", text.lower())
+    return {" ".join(words[i:i + size]) for i in range(len(words) - size + 1)}
+
 
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "dist", "build", ".mypy_cache", ".jda_deps"}
 MAX_FILE_BYTES = 500_000
@@ -52,7 +66,7 @@ class CodeLocalizer:
         from sklearn.feature_extraction.text import TfidfVectorizer
         import numpy as np
 
-        docs = [f["content"][:5000] for f in self._files]
+        docs = [f["content"][:100000] for f in self._files]
         try:
             vec = TfidfVectorizer(max_features=5000, stop_words="english", sublinear_tf=True)
             tfidf = vec.fit_transform(docs)
@@ -68,8 +82,13 @@ class CodeLocalizer:
             boost = len(query_tokens & fname_tokens) * 0.1
             name_boost.append(boost)
 
-        final = [s + b for s, b in zip(scores, name_boost)]
-        indices = sorted(range(len(final)), key=lambda i: final[i], reverse=True)[:top_k]
+        wanted = _phrases(query)
+        final = [
+            s + b + 0.2 * min(len(wanted & _phrases(f["content"])), 3)
+            for s, b, f in zip(scores, name_boost, self._files)
+        ]
+        indices = sorted(range(len(final)), key=lambda i: final[i], reverse=True)
+        indices = [i for i in indices if is_source(self._files[i]["file"])][:top_k]
 
         return [
             {**self._files[i], "score": float(final[i])}
