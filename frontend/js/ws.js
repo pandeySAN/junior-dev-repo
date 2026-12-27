@@ -35,20 +35,22 @@ async function resync(id) {
 }
 
 
-export function connect(id) {
+export function connect(id, isRetry = false) {
+  const attempts = isRetry ? retries : 0;
   disconnect();
+  retries = attempts;
   wantId = id;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const key = getKey();
   socket = new WebSocket(`${proto}//${location.host}/ws/${id}${key ? '?key=' + encodeURIComponent(key) : ''}`);
 
-  socket.onopen = () => { store.set({ connected: true }); if (retries > 0) resync(id); retries = 0; };
+  socket.onopen = () => { store.set({ connected: true }); resync(id); retries = 0; };
   socket.onclose = () => {
     store.set({ connected: false });
     const run = store.get().run;
     if (wantId === id && run && !TERMINAL.has(run.status) && retries < 8) {
       retries += 1;
-      retryTimer = setTimeout(() => connect(id), Math.min(1000 * 2 ** retries, 15000));
+      retryTimer = setTimeout(() => connect(id, true), Math.min(1000 * 2 ** retries, 15000));
     }
   };
 

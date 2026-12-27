@@ -49,17 +49,17 @@ class LLMClient:
         import anthropic
         if not settings.anthropic_api_key or settings.anthropic_api_key.endswith("..."):
             raise RuntimeError("ANTHROPIC_API_KEY is not configured in backend/.env")
-        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=60.0)
+        client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, timeout=300.0)
         resp = await asyncio.wait_for(
             client.messages.create(
                 model=settings.anthropic_model,
-                max_tokens=4096,
+                max_tokens=16000,
                 system=system or "You are a senior software engineer.",
                 messages=messages,
             ),
-            timeout=60.0,
+            timeout=300.0,
         )
-        content = resp.content[0].text if resp.content else ""
+        content = "".join(b.text for b in resp.content if b.type == "text")
         tokens = resp.usage.input_tokens + resp.usage.output_tokens
         cost = _anthropic_cost(settings.anthropic_model, resp.usage)
         return content, tokens, cost

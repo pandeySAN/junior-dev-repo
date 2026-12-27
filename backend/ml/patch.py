@@ -53,6 +53,8 @@ def apply_patch_to_file(filepath: str, patch: dict) -> bool:
 def build_hunk(patch: dict) -> dict:
     search = patch.get("search", "")
     replace = patch.get("replace", "")
+    if not search and patch.get("new_content"):
+        replace = patch["new_content"]
     lines = []
     for line in search.splitlines():
         lines.append(["r", f"-{line}"])
@@ -62,8 +64,8 @@ def build_hunk(patch: dict) -> dict:
         "file": patch.get("file", ""),
         "description": patch.get("description", ""),
         "lines": lines,
-        "additions": patch.get("additions", len(replace.splitlines())),
-        "deletions": patch.get("deletions", len(search.splitlines())),
+        "additions": len(replace.splitlines()),
+        "deletions": len(search.splitlines()),
     }
 
 

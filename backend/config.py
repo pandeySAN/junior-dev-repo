@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore")
 
     # --- LLM -----------------------------------------------------------
     llm_provider: str = "openai"

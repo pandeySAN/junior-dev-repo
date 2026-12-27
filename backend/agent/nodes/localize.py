@@ -54,7 +54,7 @@ class LocalizeNode:
         await git.run("config", "--local", "gc.auto", "0")
         # Keep installed dependencies out of the diff.
         with open(f"{s.repo_path}/.git/info/exclude", "a") as fh:
-            fh.write(f"\n{PY_DEPS_DIR}/\nnode_modules/\n")
+            fh.write(f"\n{PY_DEPS_DIR}/\nnode_modules/\n__pycache__/\n*.pyc\n")
 
         branch = f"agent/issue-{int(s.issue_number)}"
         term.append(["d", f"$ git checkout -b {branch}"])

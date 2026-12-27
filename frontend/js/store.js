@@ -33,3 +33,32 @@ function createStore(initial) {
     },
   };
 }
+
+export const store = createStore({
+  view: 'home',
+  runs: [],
+  runId: null,
+  run: null,
+  events: [],
+  hunks: [],
+  hunkDecisions: {},
+  steerMessages: [],
+  selectedNode: null,
+  cursor: -1,
+  playing: true,
+  approved: false,
+  connected: false,
+  budget: null,
+});
+
+export const NODE_LABELS = {
+  analyze: 'Analyze',
+  localize: 'Localize',
+  plan: 'Plan',
+  gate: 'Human gate',
+  code: 'Code',
+  verify: 'Verify',
+  debug: 'Debug',
+  review: 'Review',
+  publish: 'Open PR',
+};

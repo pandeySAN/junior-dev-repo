@@ -11,7 +11,9 @@ Two very different things run here and they are kept separate on purpose:
 import asyncio
 import base64
 import os
+import shlex
 import shutil
+import uuid
 from typing import List, Optional, Sequence, Tuple
 
 from config import settings
@@ -105,7 +107,15 @@ class SandboxExecutor:
         timeout = timeout or settings.sandbox_timeout
         self.check_available()
         if settings.sandbox_mode == "docker":
-            return await _exec(build_docker_cmd(self.cwd, cmd, network, env), None, scrubbed_env(), timeout + 15)
+            argv = build_docker_cmd(self.cwd, cmd, network, env)
+            name = f"jda-{uuid.uuid4().hex[:12]}"
+            argv[2:2] = ["--name", name]
+            result = await _exec(argv, None, scrubbed_env(), timeout + 15)
+            if result[0] == -1:  # killing the docker CLI does not stop the container
+                await _exec(["docker", "rm", "-f", name], None, scrubbed_env(), 30)
+            return result
+        # The commands are written for the container's /workspace mount.
+        cmd = cmd.replace("/workspace", shlex.quote(os.path.realpath(self.cwd)))
         return await _exec(["sh", "-c", cmd], self.cwd, scrubbed_env(env), timeout)
 
     async def run_lines(self, cmd: str, timeout: Optional[int] = None, network: bool = False,
