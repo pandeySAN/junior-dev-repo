@@ -60,12 +60,19 @@ def build_hunk(patch: dict) -> dict:
         lines.append(["r", f"-{line}"])
     for line in replace.splitlines():
         lines.append(["a", f"+{line}"])
+    # Count only lines that differ: search/replace blocks also repeat unchanged context.
+    additions = deletions = 0
+    matcher = difflib.SequenceMatcher(None, search.splitlines(), replace.splitlines(), autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag != "equal":
+            deletions += i2 - i1
+            additions += j2 - j1
     return {
         "file": patch.get("file", ""),
         "description": patch.get("description", ""),
         "lines": lines,
-        "additions": len(replace.splitlines()),
-        "deletions": len(search.splitlines()),
+        "additions": additions,
+        "deletions": deletions,
     }
 
 
