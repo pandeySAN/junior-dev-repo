@@ -136,6 +136,9 @@ Relevant files:
     async def generate_code(self, context: dict) -> dict:
         system = "You are an expert software engineer. Respond with valid JSON only. " + UNTRUSTED_NOTICE
         files_info = []
+        for rel in context.get("test_files", []):
+            with open(os.path.join(context.get("repo_path", ""), rel), errors="replace") as fh:
+                files_info.append(f"### {rel} (existing tests)\n{fh.read()[:15000]}")
         for f in context.get("relevant_files", [])[:3]:
             path = os.path.join(context.get("repo_path", ""), f.get("path", f.get("file", "")))
             try:
@@ -159,7 +162,8 @@ Relevant files:
             "  - additions: int\n  - deletions: int\n"
             "  - search: exact string to find in file\n  - replace: replacement string\n"
             "  - new_content: (only when creating a new file) full content\n"
-            "Do not delete or weaken existing tests. Prefer the smallest change that works.\n\n"
+            "Do not delete or weaken existing tests. Prefer the smallest change that works.\n"
+            "If the plan asks for tests, include a patch that adds them to a test file.\n\n"
             f"Plan: {plan_str}\n{failures_block}\n{steer_block}\n\n"
             "Current file contents:\n" + wrap_untrusted("files", files_str, limit=80000)
         )
@@ -207,14 +211,20 @@ Test output:
     async def review(self, context: dict) -> dict:
         system = "You are a senior code reviewer. Respond with valid JSON only. " + UNTRUSTED_NOTICE
         diff = context.get("diff", "")
+        criteria = "\n".join(f"- {c}" for c in context.get("criteria", []))
         prompt = f"""Review this diff and return JSON with:
 - summary: one sentence review summary
 - confidence: float 0-1
 - issues: list of issue strings (empty if none)
 - security_findings: list of security issues (empty if none)
 
+Report every acceptance criterion the diff does not meet as an issue.
+
+Acceptance criteria:
+{wrap_untrusted('criteria', criteria)}
+
 Diff:
-{wrap_untrusted('diff', diff, 4000)}"""
+{wrap_untrusted('diff', diff, 12000)}"""
 
         text, tokens, cost = await self._complete(
             [{"role": "user", "content": prompt}], system

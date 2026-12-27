@@ -1,6 +1,6 @@
 import shutil
 
-from agent.safety import scan_diff_for_secrets
+from agent.safety import scan_diff_for_secrets, tests_missing
 from agent.state import AgentState
 from config import settings
 from ml.llm import LLMClient
@@ -56,7 +56,7 @@ class ReviewNode:
 
         term.append(["g", f"scope check: {len(s.patches)} patches, {s.changed_lines} lines changed"])
 
-        result = await self.llm.review({"diff": diff_text, "plan": s.plan})
+        result = await self.llm.review({"diff": diff_text, "criteria": s.acceptance_criteria})
         s.review = result
         s.total_tokens += result.get("tokens", 0)
         s.total_cost += result.get("cost", 0.0)
@@ -64,6 +64,8 @@ class ReviewNode:
         confidence = float(result.get("confidence", 0.0) or 0.0)
         notes += [f"Reviewer: {i}" for i in result.get("issues", [])]
         notes += [f"Security: {i}" for i in result.get("security_findings", [])]
+        if tests_missing(s.plan, s.acceptance_criteria, s.patches):
+            notes.append("Tests were required but none were added.")
         s.review_notes = notes
         s.draft_pr = bool(notes) or confidence < settings.min_review_confidence
         if s.draft_pr:

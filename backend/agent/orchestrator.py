@@ -10,7 +10,7 @@ from agent.nodes.verify import VerifyNode
 from agent.nodes.debug import DebugNode
 from agent.nodes.review import ReviewNode
 from agent.nodes.publish import PublishNode
-from agent.safety import Budget
+from agent.safety import Budget, tests_missing
 from config import settings
 
 
@@ -60,6 +60,11 @@ class AgentOrchestrator:
             if s.failed or s.cancelled:
                 return
             if passed:
+                if not tests_missing(s.plan, s.acceptance_criteria, s.patches):
+                    break
+                if s.iteration < settings.max_iterations:
+                    await self._request_tests()
+                    continue
                 break
 
             if s.iteration < settings.max_iterations:
@@ -79,6 +84,15 @@ class AgentOrchestrator:
             return
 
         await self._exec(PublishNode)
+
+    async def _request_tests(self):
+        s = self.state
+        note = "The plan requires tests but none were added. Add tests for this change in a test file."
+        s.test_results["failures"] = [note]
+        await self.emit({
+            "node": "verify", "kind": "bad", "text": note,
+            "term_lines": [["y", note]], "iteration": s.iteration, **s.metrics(),
+        })
 
     def budget(self) -> Budget:
         return Budget(

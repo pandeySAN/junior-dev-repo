@@ -80,6 +80,26 @@ def detect_test_tampering(rel: str, search: str, replace: str) -> Optional[str]:
     return None
 
 
+_WANTS_TESTS_RE = re.compile(
+    r"\b(add|write|include|create|update)\b[^.;]*\btests?\b|\btests?\b[^.;]*\b(added|written|created|updated)\b",
+    re.IGNORECASE,
+)
+_TEST_BODY_RE = re.compile(r"\bdef test_|\bassert|\bit\(|\btest\(|expect\(")
+
+
+def tests_missing(plan: dict, criteria: List[str], patches: List[dict]) -> bool:
+    wanted = any(_WANTS_TESTS_RE.search(str(x)) for x in [*plan.get("steps", []), *criteria])
+    if not wanted:
+        return False
+    for p in patches:
+        if not is_test_path(p.get("file", "")):
+            continue
+        after = p.get("replace") or p.get("new_content") or ""
+        if len(_TEST_BODY_RE.findall(after)) > len(_TEST_BODY_RE.findall(p.get("search") or "")):
+            return False
+    return True
+
+
 _SECRET_PATTERNS = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}")),

@@ -1,4 +1,7 @@
+import os
+
 from agent.patching import apply_patches
+from agent.safety import is_test_path
 from agent.state import AgentState
 from ml.llm import LLMClient
 
@@ -18,6 +21,7 @@ class CodeNode:
             "issue": s.issue,
             "plan": s.plan,
             "relevant_files": s.relevant_files[:5],
+            "test_files": related_tests(s.repo_path, s.plan.get("files_to_change", [])),
             "repo_path": s.repo_path,
             "iteration": s.iteration,
             "previous_failures": s.test_results.get("failures", []) if s.iteration > 1 else [],
@@ -41,3 +45,20 @@ class CodeNode:
             "term_lines": term, "hunk": last_hunk, **s.metrics(),
         })
         return True
+
+
+def related_tests(repo_path: str, targets: list, limit: int = 1) -> list:
+    stems = {os.path.splitext(os.path.basename(t))[0] for t in targets if not is_test_path(t)}
+    scored = []
+    for root, dirs, files in os.walk(repo_path):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "venv")]
+        for name in files:
+            rel = os.path.relpath(os.path.join(root, name), repo_path)
+            if not name.endswith((".py", ".js", ".ts")) or not is_test_path(rel):
+                continue
+            with open(os.path.join(root, name), encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+            score = sum(text.count(stem) for stem in stems)
+            if score:
+                scored.append((-score, rel))
+    return [rel for _, rel in sorted(scored)[:limit]]
