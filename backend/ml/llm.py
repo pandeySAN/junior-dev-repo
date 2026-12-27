@@ -139,7 +139,7 @@ Relevant files:
         for f in context.get("relevant_files", [])[:3]:
             path = os.path.join(context.get("repo_path", ""), f.get("path", f.get("file", "")))
             try:
-                content = open(path).read()[:3000]
+                content = open(path).read()[:30000]
                 files_info.append(f"### {f.get('file', path)}\n{content}")
             except Exception:
                 pass
@@ -161,7 +161,7 @@ Relevant files:
             "  - new_content: (only when creating a new file) full content\n"
             "Do not delete or weaken existing tests. Prefer the smallest change that works.\n\n"
             f"Plan: {plan_str}\n{failures_block}\n{steer_block}\n\n"
-            "Current file contents:\n" + wrap_untrusted("files", files_str, limit=12000)
+            "Current file contents:\n" + wrap_untrusted("files", files_str, limit=80000)
         )
 
         text, tokens, cost = await self._complete(
