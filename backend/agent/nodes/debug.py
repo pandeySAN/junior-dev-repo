@@ -27,6 +27,7 @@ class DebugNode:
         cause = result.get("cause", "Unknown root cause.")
         fix = result.get("fix", "")
         applied, last_hunk = apply_patches(s, result.get("patches", []), term)
+        s.has_unverified_patch = bool(applied)
         if not applied:
             term.append(["y", "debug produced no applicable patch"])
 

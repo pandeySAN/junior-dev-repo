@@ -1,4 +1,5 @@
 import asyncio
+import os
 import time
 from typing import Optional
 from agent.state import AgentState
@@ -10,7 +11,7 @@ from agent.nodes.verify import VerifyNode
 from agent.nodes.debug import DebugNode
 from agent.nodes.review import ReviewNode
 from agent.nodes.publish import PublishNode
-from agent.safety import Budget, tests_missing
+from agent.safety import Budget, safe_join, tests_missing
 from config import settings
 
 
@@ -51,14 +52,22 @@ class AgentOrchestrator:
             return
 
         passed = False
+        best = self._snapshot((False, len(s.baseline_failed)))
         for s.iteration in range(1, settings.max_iterations + 1):
-            await self._exec(CodeNode)
-            if s.failed or s.cancelled:
-                return
+            if not s.has_unverified_patch:
+                await self._exec(CodeNode)
+                if s.failed or s.cancelled:
+                    return
 
+            s.has_unverified_patch = False
             passed = await self._exec(VerifyNode)
             if s.failed or s.cancelled:
                 return
+            score = self._score()
+            if not passed and score > best["score"]:
+                await self._restore(best)
+            else:
+                best = self._snapshot(score)
             if passed:
                 if not tests_missing(s.plan, s.acceptance_criteria, s.patches):
                     break
@@ -84,6 +93,46 @@ class AgentOrchestrator:
             return
 
         await self._exec(PublishNode)
+
+    def _score(self):
+        r = self.state.test_results
+        broken = r.get("returncode", 1) not in (0, 1)
+        return broken, r.get("failed", 0) + r.get("errors", 0)
+
+    def _snapshot(self, score):
+        s = self.state
+        files = {}
+        for rel in s.originals:
+            path = safe_join(s.repo_path, rel)
+            files[rel] = None
+            if os.path.isfile(path):
+                with open(path, "rb") as fh:
+                    files[rel] = fh.read()
+        return {
+            "score": score, "files": files, "patches": len(s.patches),
+            "hunks": len(s.hunks), "lines": s.changed_lines,
+        }
+
+    async def _restore(self, snap):
+        s = self.state
+        for rel, original in s.originals.items():
+            path = safe_join(s.repo_path, rel)
+            content = snap["files"].get(rel, original)
+            if content is None:
+                if os.path.isfile(path):
+                    os.remove(path)
+            else:
+                with open(path, "wb") as fh:
+                    fh.write(content)
+        del s.patches[snap["patches"]:]
+        del s.hunks[snap["hunks"]:]
+        s.changed_lines = snap["lines"]
+        note = "The last edits made the tests worse and were undone. The files show the earlier version."
+        s.test_results.setdefault("failures", []).insert(0, note)
+        await self.emit({
+            "node": "verify", "kind": "bad", "text": note,
+            "term_lines": [["y", note]], "iteration": s.iteration, **s.metrics(),
+        })
 
     async def _request_tests(self):
         s = self.state

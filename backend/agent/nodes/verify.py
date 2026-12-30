@@ -46,9 +46,8 @@ class VerifyNode:
             "failures": failures, "output": output, "returncode": code,
         }
 
-        for t in discovered:
-            if t not in s.named_tests and len(s.named_tests) < 8:
-                s.named_tests.append(t)
+        failing = [m.group(1) for f in failures if (m := re.search(r"::([^\s]+)", f))]
+        s.named_tests = list(dict.fromkeys([*failing, *s.named_tests, *discovered]))[:8]
         s.test_statuses = [
             ("pre" if t in s.baseline_failed else "fail") if any(t in f for f in failures)
             else ("pass" if passed_count > 0 else "idle")
@@ -73,7 +72,7 @@ class VerifyNode:
             kind = "ok"
         else:
             detail = new_failures[0][:80] if new_failures else (f"exit code {code}")
-            text = f"Tests failed: {max(len(new_failures), 1)} failing. {detail}"
+            text = f"Tests failed: {passed_count} passed, {failed_count} failed, {error_count} errors. {detail}"
             kind = "bad"
 
         await self.emit({

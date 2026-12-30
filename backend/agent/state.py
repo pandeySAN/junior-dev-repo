@@ -45,6 +45,8 @@ class AgentState:
     failure_reason: str = ""
     draft_pr: bool = False
     changed_lines: int = 0
+    has_unverified_patch: bool = False
+    originals: Dict = field(default_factory=dict)
     runner: str = ""
     default_branch: str = "main"
     review_notes: List[str] = field(default_factory=list)

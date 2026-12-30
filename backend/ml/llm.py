@@ -20,26 +20,51 @@ class LLMClient:
 
     async def _openai(self, messages: List[Dict], system: str) -> Tuple[str, int, float]:
         from openai import AsyncOpenAI
+
         if not settings.openai_api_key or settings.openai_api_key == "sk-...":
             raise RuntimeError("OPENAI_API_KEY is not configured in backend/.env")
+
+        # The OpenAI SDK retries transient connection errors, rate limits,
+        # timeouts, and server errors (including HTTP 503) automatically.
         client = AsyncOpenAI(
             api_key=settings.openai_api_key,
             base_url=settings.openai_base_url or None,
-            timeout=60.0,
+            timeout=90.0,
+            max_retries=5,
         )
+
         all_messages = []
         if system:
             all_messages.append({"role": "system", "content": system})
         all_messages.extend(messages)
-        resp = await asyncio.wait_for(
-            client.chat.completions.create(
-                model=settings.openai_model,
-                messages=all_messages,
-                temperature=0.2,
-                max_tokens=4096,
-            ),
-            timeout=60.0,
-        )
+
+        try:
+            # Allow time for the SDK's retries while still bounding the request.
+            resp = await asyncio.wait_for(
+                client.chat.completions.create(
+                    model=settings.openai_model,
+                    messages=all_messages,
+                    temperature=0.2,
+                    max_tokens=4096,
+                ),
+                timeout=300.0,
+            )
+        except asyncio.TimeoutError as exc:
+            raise RuntimeError(
+                f"LLM request timed out after 300 seconds "
+                f"(provider={self.provider}, model={settings.openai_model})."
+            ) from exc
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            status_text = f", HTTP {status}" if status is not None else ""
+            raise RuntimeError(
+                f"LLM request failed{status_text} "
+                f"(provider={self.provider}, model={settings.openai_model}): "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
+        finally:
+            await client.close()
+
         content = resp.choices[0].message.content or ""
         tokens = resp.usage.total_tokens if resp.usage else 0
         cost = _openai_cost(settings.openai_model, resp.usage)
@@ -183,7 +208,7 @@ Relevant files:
     async def debug(self, context: dict) -> dict:
         system = "You are an expert debugger. Respond with valid JSON only. " + UNTRUSTED_NOTICE
         failures = "\n".join(context.get("test_results", {}).get("failures", [])[:10])
-        test_output = context.get("test_results", {}).get("output", "")[:2000]
+        test_output = context.get("test_results", {}).get("output", "")[-8000:]
         steer_str = "\n".join(f"- {n}" for n in context.get("steer_notes", []))
         sources = []
         for item in context.get("relevant_files", []):
@@ -202,7 +227,7 @@ Test failures:
 {wrap_untrusted('failures', failures, 2000)}
 
 Test output:
-{wrap_untrusted('output', test_output, 2000)}
+{wrap_untrusted('output', test_output, 8000)}
 
 Current file contents (copy search text exactly from here):
 {wrap_untrusted('files', sources_str, 100000)}"""
