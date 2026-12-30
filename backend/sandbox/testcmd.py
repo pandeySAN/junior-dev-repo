@@ -38,7 +38,14 @@ def _has_py_tests(repo: str) -> bool:
 def detect_setup(repo: str) -> Optional[str]:
     """Command (needs network) that installs dependencies into the workspace."""
     if os.path.exists(os.path.join(repo, "requirements.txt")):
-        return f"pip install -q --target /workspace/{PY_DEPS_DIR} -r requirements.txt 2>&1 | tail -5"
+        # /tmp in the sandbox is a small tmpfs, and `pip install --target` stages
+        # everything in TMPDIR first, so keep it on the workspace disk.
+        tmp = f"/workspace/{PY_DEPS_DIR}/.tmp"
+        return (
+            f"mkdir -p {tmp} && TMPDIR={tmp} pip install -q --no-cache-dir "
+            f"--target /workspace/{PY_DEPS_DIR} -r requirements.txt > {tmp}.log 2>&1; "
+            f"code=$?; tail -5 {tmp}.log; rm -rf {tmp}; exit $code"
+        )
     if os.path.exists(os.path.join(repo, "package-lock.json")):
         return "npm ci --ignore-scripts --silent 2>&1 | tail -5"
     return None
