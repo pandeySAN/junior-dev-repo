@@ -25,7 +25,7 @@ export function renderTests(events, cursor) {
   }).join('');
 
   el.innerHTML = html || '<p class="empty">No test results yet.</p>';
-  if (tsum) tsum.textContent = passCount >= named.length && passCount > 0 ? `${passCount} passed` : '';
+  if (tsum) tsum.textContent = named.length ? `${passCount} of ${named.length} shown passing` : '';
 }
 
 function _escape(str) {

@@ -1,6 +1,6 @@
 import shutil
 
-from agent.safety import scan_diff_for_secrets, tests_missing
+from agent.safety import is_test_path, normalize_rel, scan_diff_for_secrets, tests_missing
 from agent.state import AgentState
 from config import settings
 from ml.llm import LLMClient
@@ -66,6 +66,10 @@ class ReviewNode:
         notes += [f"Security: {i}" for i in result.get("security_findings", [])]
         if tests_missing(s.plan, s.acceptance_criteria, s.patches):
             notes.append("Tests were required but none were added.")
+        planned = {normalize_rel(p) for p in s.plan.get("files_to_change", [])}
+        extra = sorted({p["file"] for p in s.patches if not is_test_path(p["file"])} - planned)
+        if planned and extra:
+            notes.append("Edited files outside the approved plan: " + ", ".join(extra))
         s.review_notes = notes
         s.draft_pr = bool(notes) or confidence < settings.min_review_confidence
         if s.draft_pr:

@@ -61,6 +61,7 @@ def apply_patches(state: AgentState, patches: List[dict], term: list) -> Tuple[L
                     fh.write(before)
             term.append(["y", f"rejected patch to {rel}: it would cause a syntax error"])
             continue
+        state.originals.setdefault(rel, before)
         patch = {**patch, "file": rel}
         hunk = build_hunk(patch)
         state.hunks.append(hunk)
