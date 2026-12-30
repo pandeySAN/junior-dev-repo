@@ -89,7 +89,11 @@ class LocalizeNode:
         setup = detect_setup(s.repo_path)
         if setup:
             term.append(["d", "$ install dependencies (network enabled for this step only)"])
-            await ex.run(setup, timeout=300, network=True)
+            code, out, err = await ex.run(setup, timeout=300, network=True)
+            if code != 0:
+                detail = (out + err).strip().splitlines()[-3:]
+                term.extend([["r", line] for line in detail])
+                return await self._fail("Dependency install failed: " + (detail[-1][:140] if detail else f"exit code {code}"), term)
 
         summary, named, statuses, baseline_failed = "", [], [], []
         if test_cmd:

@@ -138,18 +138,19 @@ Relevant files:
         files_info = []
         for rel in context.get("test_files", []):
             with open(os.path.join(context.get("repo_path", ""), rel), errors="replace") as fh:
-                files_info.append(f"### {rel} (existing tests)\n{fh.read()[:15000]}")
+                files_info.append((f"{rel} (existing tests)", fh.read()))
         for f in context.get("relevant_files", [])[:5]:
             path = os.path.join(context.get("repo_path", ""), f.get("path", f.get("file", "")))
             try:
-                content = open(path).read()[:30000]
-                files_info.append(f"### {f.get('file', path)}\n{content}")
+                with open(path, errors="replace") as fh:
+                    files_info.append((f.get("file", path), fh.read()))
             except Exception:
                 pass
 
         failures_str = "\n".join(context.get("previous_failures", [])[:5])
         plan_str = json.dumps(context.get("plan", {}), indent=2)[:1000]
-        files_str = "\n\n".join(files_info)
+        files_info.sort(key=lambda item: item[0].endswith("(existing tests)"))
+        files_str = _whole_files(files_info, 90000)
         steer_str = "\n".join(f"- {n}" for n in context.get("steer_notes", []))
 
         failures_block = ("Previous test failures:\n" + failures_str) if failures_str else ""
@@ -165,7 +166,7 @@ Relevant files:
             "Do not delete or weaken existing tests. Prefer the smallest change that works.\n"
             "If the plan asks for tests, include a patch that adds them to a test file.\n\n"
             f"Plan: {plan_str}\n{failures_block}\n{steer_block}\n\n"
-            "Current file contents:\n" + wrap_untrusted("files", files_str, limit=80000)
+            "Current file contents:\n" + wrap_untrusted("files", files_str, limit=100000)
         )
 
         text, tokens, cost = await self._complete(
@@ -187,8 +188,8 @@ Relevant files:
         sources = []
         for item in context.get("relevant_files", []):
             with open(item["path"], errors="replace") as fh:
-                sources.append(f"### {item['file']}\n{fh.read()[:30000]}")
-        sources_str = "\n\n".join(sources)
+                sources.append((item["file"], fh.read()))
+        sources_str = _whole_files(sources, 90000)
         prompt = f"""Debug these test failures and return JSON with:
 - cause: root cause explanation
 - fix: description of the fix
@@ -204,7 +205,7 @@ Test output:
 {wrap_untrusted('output', test_output, 2000)}
 
 Current file contents (copy search text exactly from here):
-{wrap_untrusted('files', sources_str, 60000)}"""
+{wrap_untrusted('files', sources_str, 100000)}"""
         if steer_str:
             prompt += f"\n\nUser guidance:\n{steer_str}"
 
@@ -247,6 +248,21 @@ Diff:
         data["tokens"] = tokens
         data["cost"] = cost
         return data
+
+
+def _whole_files(files: list, limit: int) -> str:
+    """Join (name, content) pairs without ever cutting a file in half."""
+    parts, omitted, used = [], [], 0
+    for name, content in files:
+        block = f"### {name}\n{content}"
+        if used + len(block) + 2 > limit:
+            omitted.append(name)
+            continue
+        parts.append(block)
+        used += len(block) + 2
+    if omitted:
+        parts.append("Not shown because of size. These files are intact; do not patch them: " + ", ".join(omitted))
+    return "\n\n".join(parts)
 
 
 def _extract_json(text: str) -> dict:
